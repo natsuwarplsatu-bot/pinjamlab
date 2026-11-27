@@ -1,11 +1,60 @@
+
 "use client";
 
 import { useState } from "react";
-import { supabase } from "@/lib/supabase";
 
 type Props = {
   ruangId: number;
 };
+
+type Errors = {
+  peminjam?: string;
+  keperluan?: string;
+  tanggal?: string;
+  mulai?: string;
+  selesai?: string;
+  jumlahOrang?: string;
+  umum?: string;
+};
+
+function tanggalJakarta(): string {
+  const bagian = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+
+  const nilai = (tipe: string) =>
+    bagian.find((item) => item.type === tipe)?.value ?? "";
+
+  return `${nilai("year")}-${nilai("month")}-${nilai("day")}`;
+}
+
+function tambahHari(tanggal: string, jumlah: number): string {
+  const [tahun, bulan, hari] = tanggal.split("-").map(Number);
+  const hasil = new Date(Date.UTC(tahun, bulan - 1, hari + jumlah));
+
+  return [
+    hasil.getUTCFullYear(),
+    String(hasil.getUTCMonth() + 1).padStart(2, "0"),
+    String(hasil.getUTCDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+function akhirPekan(tanggal: string): boolean {
+  const [tahun, bulan, hari] = tanggal.split("-").map(Number);
+  const hariMinggu = new Date(
+    Date.UTC(tahun, bulan - 1, hari)
+  ).getUTCDay();
+
+  return hariMinggu === 0 || hariMinggu === 6;
+}
+
+function menitDariJam(jam: string): number {
+  const [jamAngka, menit] = jam.split(":").map(Number);
+  return jamAngka * 60 + menit;
+}
 
 export default function FormPinjam({ ruangId }: Props) {
   const [peminjam, setPeminjam] = useState("");
@@ -14,74 +63,175 @@ export default function FormPinjam({ ruangId }: Props) {
   const [mulai, setMulai] = useState("");
   const [selesai, setSelesai] = useState("");
   const [jumlahOrang, setJumlahOrang] = useState(1);
-  const [pesan, setPesan] = useState("");
+
+  const [errors, setErrors] = useState<Errors>({});
   const [loading, setLoading] = useState(false);
   const [berhasil, setBerhasil] = useState(false);
+  const [pesanBerhasil, setPesanBerhasil] = useState("");
+  const [idPengajuan, setIdPengajuan] = useState<number | null>(null);
+
+  const hariIni = tanggalJakarta();
+  const batasTanggal = tambahHari(hariIni, 60);
+
+  function ubahError(field: keyof Errors) {
+    setErrors((prev) => {
+      const baru = { ...prev };
+      delete baru[field];
+      delete baru.umum;
+      return baru;
+    });
+    setBerhasil(false);
+  }
+
+  function validasi(): boolean {
+    const baru: Errors = {};
+
+    if (!peminjam.trim()) {
+      baru.peminjam = "Nama peminjam wajib diisi.";
+    }
+
+    if (!keperluan.trim()) {
+      baru.keperluan = "Keperluan peminjaman wajib diisi.";
+    }
+
+    if (!tanggal) {
+      baru.tanggal = "Silakan pilih tanggal peminjaman.";
+    } else if (tanggal < hariIni) {
+      baru.tanggal = "Tanggal peminjaman tidak boleh berada di masa lalu.";
+    } else if (tanggal > batasTanggal) {
+      baru.tanggal = "Peminjaman maksimal 60 hari ke depan.";
+    } else if (akhirPekan(tanggal)) {
+      baru.tanggal = "Peminjaman hanya dapat dilakukan Senin sampai Jumat.";
+    }
+
+    if (!mulai) {
+      baru.mulai = "Jam mulai wajib diisi.";
+    } else if (mulai < "07:00" || mulai >= "17:00") {
+      baru.mulai = "Jam mulai harus antara 07.00 sampai sebelum 17.00.";
+    }
+
+    if (!selesai) {
+      baru.selesai = "Jam selesai wajib diisi.";
+    } else if (selesai > "17:00" || selesai <= "07:00") {
+      baru.selesai = "Jam selesai harus antara setelah 07.00 sampai 17.00.";
+    } else if (mulai && selesai <= mulai) {
+      baru.selesai = "Jam selesai harus setelah jam mulai.";
+    } else if (
+      mulai &&
+      selesai &&
+      menitDariJam(selesai) - menitDariJam(mulai) > 180
+    ) {
+      baru.selesai = "Durasi peminjaman maksimal 3 jam.";
+    }
+
+    if (!Number.isInteger(jumlahOrang) || jumlahOrang < 1) {
+      baru.jumlahOrang = "Jumlah orang minimal 1.";
+    }
+
+    setErrors(baru);
+    return Object.keys(baru).length === 0;
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setPesan("");
+
     setBerhasil(false);
+    setPesanBerhasil("");
+    setIdPengajuan(null);
 
-    if (mulai >= selesai) {
-      setPesan("Jam selesai harus lebih besar dari jam mulai.");
-      return;
-    }
-
-    if (jumlahOrang < 1) {
-      setPesan("Jumlah orang minimal 1.");
-      return;
-    }
-
-    if (!peminjam.trim() || !keperluan.trim()) {
-      setPesan("Nama peminjam dan keperluan wajib diisi.");
-      return;
-    }
+    if (!validasi()) return;
 
     setLoading(true);
 
-    const { error } = await supabase
-      .from("peminjaman")
-      .insert({
-        ruang_id: ruangId,
-        peminjam: peminjam.trim(),
-        keperluan: keperluan.trim(),
-        tanggal,
-        mulai,
-        selesai,
-        jumlah_orang: jumlahOrang,
+    try {
+      const response = await fetch("/api/pinjam", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ruang_id: ruangId,
+          peminjam: peminjam.trim(),
+          keperluan: keperluan.trim(),
+          tanggal,
+          mulai,
+          selesai,
+          jumlah_orang: jumlahOrang,
+        }),
       });
 
-    setLoading(false);
+      const hasil = await response.json();
 
-    if (error) {
-      setPesan("Pengajuan gagal disimpan: " + error.message);
-      return;
+      if (!response.ok) {
+        const pesan = hasil.pesan || "Pengajuan gagal disimpan.";
+
+        if (/tanggal|hari|60 hari/i.test(pesan)) {
+          setErrors({ tanggal: pesan });
+        } else if (/jam mulai/i.test(pesan)) {
+          setErrors({ mulai: pesan });
+        } else if (/jam selesai|durasi|jam peminjaman|jam operasional/i.test(pesan)) {
+          setErrors({ selesai: pesan });
+        } else if (/bentrok|bertabrakan|jadwal|sudah digunakan/i.test(pesan)) {
+          setErrors({ tanggal: pesan });
+        } else if (/kapasitas|jumlah orang/i.test(pesan)) {
+          setErrors({ jumlahOrang: pesan });
+        } else if (/nama peminjam/i.test(pesan)) {
+          setErrors({ peminjam: pesan });
+        } else if (/keperluan/i.test(pesan)) {
+          setErrors({ keperluan: pesan });
+        } else {
+          setErrors({ umum: pesan });
+        }
+
+        return;
+      }
+
+      setBerhasil(true);
+      setPesanBerhasil(
+        hasil.pesan || "Pengajuan peminjaman berhasil dikirim."
+      );
+      setIdPengajuan(hasil.id);
+
+      setPeminjam("");
+      setKeperluan("");
+      setTanggal("");
+      setMulai("");
+      setSelesai("");
+      setJumlahOrang(1);
+      setErrors({});
+    } catch (error) {
+      console.error("Gagal mengirim pengajuan:", error);
+      setErrors({
+        umum: "Tidak dapat menghubungi server. Periksa koneksi dan coba kembali.",
+      });
+    } finally {
+      setLoading(false);
     }
-
-    setBerhasil(true);
-    setPesan("Pengajuan peminjaman berhasil dikirim. Silakan tunggu persetujuan admin.");
-
-    setPeminjam("");
-    setKeperluan("");
-    setTanggal("");
-    setMulai("");
-    setSelesai("");
-    setJumlahOrang(1);
   }
 
-  const inputClass =
-    "w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition-all duration-200 placeholder:text-gray-400 hover:border-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+  const inputClass = (error?: string) =>
+    `w-full rounded-lg border ${
+      error ? "border-red-500 focus:border-red-500 focus:ring-red-100" : "border-gray-300 focus:border-blue-500 focus:ring-blue-100"
+    } bg-white px-4 py-3 text-sm text-gray-900 outline-none transition-all duration-200 placeholder:text-gray-400 hover:border-gray-400 focus:ring-2`;
 
-  const labelClass =
-    "mb-2 block text-sm font-medium text-gray-700";
+  const labelClass = "mb-2 block text-sm font-medium text-gray-700";
+
+  function ErrorText({ children }: { children?: string }) {
+    if (!children) return null;
+
+    return (
+      <p role="alert" className="mt-1.5 text-xs leading-relaxed text-red-600">
+        {children}
+      </p>
+    );
+  }
 
   return (
     <form
       onSubmit={handleSubmit}
+      noValidate
       className="mt-8 overflow-hidden rounded-xl border border-gray-200 bg-white"
     >
-      {/* Header Form */}
       <div className="border-b border-gray-200 px-5 py-5 sm:px-7">
         <h2 className="text-xl font-semibold tracking-tight text-gray-900">
           Form Peminjaman Ruang
@@ -92,7 +242,7 @@ export default function FormPinjam({ ruangId }: Props) {
       </div>
 
       <div className="space-y-6 px-5 py-6 sm:px-7 sm:py-7">
-        {/* Identitas Peminjam */}
+        {/* Nama Peminjam */}
         <div>
           <label htmlFor="peminjam" className={labelClass}>
             Nama Peminjam <span className="text-red-500">*</span>
@@ -100,13 +250,16 @@ export default function FormPinjam({ ruangId }: Props) {
           <input
             id="peminjam"
             type="text"
-            required
             maxLength={100}
             value={peminjam}
-            onChange={(e) => setPeminjam(e.target.value)}
-            className={inputClass}
+            onChange={(e) => {
+              setPeminjam(e.target.value);
+              ubahError("peminjam");
+            }}
+            className={inputClass(errors.peminjam)}
             placeholder="Masukkan nama lengkap"
           />
+          <ErrorText>{errors.peminjam}</ErrorText>
         </div>
 
         {/* Keperluan */}
@@ -116,14 +269,17 @@ export default function FormPinjam({ ruangId }: Props) {
           </label>
           <textarea
             id="keperluan"
-            required
             maxLength={1000}
             rows={4}
             value={keperluan}
-            onChange={(e) => setKeperluan(e.target.value)}
-            className={`${inputClass} resize-y`}
+            onChange={(e) => {
+              setKeperluan(e.target.value);
+              ubahError("keperluan");
+            }}
+            className={`${inputClass(errors.keperluan)} resize-y`}
             placeholder="Jelaskan tujuan atau kegiatan peminjaman ruangan"
           />
+          <ErrorText>{errors.keperluan}</ErrorText>
           <p className="mt-1.5 text-right text-xs text-gray-400">
             {keperluan.length}/1000 karakter
           </p>
@@ -137,12 +293,19 @@ export default function FormPinjam({ ruangId }: Props) {
           <input
             id="tanggal"
             type="date"
-            required
-            min={new Date().toLocaleDateString("en-CA")}
+            min={hariIni}
+            max={batasTanggal}
             value={tanggal}
-            onChange={(e) => setTanggal(e.target.value)}
-            className={inputClass}
+            onChange={(e) => {
+              setTanggal(e.target.value);
+              ubahError("tanggal");
+            }}
+            className={inputClass(errors.tanggal)}
           />
+          <ErrorText>{errors.tanggal}</ErrorText>
+          <p className="mt-2 text-xs text-gray-400">
+            Peminjaman hanya Senin–Jumat, mulai hari ini hingga 60 hari ke depan.
+          </p>
         </div>
 
         {/* Waktu */}
@@ -159,11 +322,17 @@ export default function FormPinjam({ ruangId }: Props) {
               <input
                 id="mulai"
                 type="time"
-                required
+                min="07:00"
+                max="16:59"
                 value={mulai}
-                onChange={(e) => setMulai(e.target.value)}
-                className={inputClass}
+                onChange={(e) => {
+                  setMulai(e.target.value);
+                  ubahError("mulai");
+                  if (selesai) ubahError("selesai");
+                }}
+                className={inputClass(errors.mulai)}
               />
+              <ErrorText>{errors.mulai}</ErrorText>
             </div>
 
             <div>
@@ -173,16 +342,21 @@ export default function FormPinjam({ ruangId }: Props) {
               <input
                 id="selesai"
                 type="time"
-                required
-                min={mulai || undefined}
+                min="07:01"
+                max="17:00"
                 value={selesai}
-                onChange={(e) => setSelesai(e.target.value)}
-                className={inputClass}
+                onChange={(e) => {
+                  setSelesai(e.target.value);
+                  ubahError("selesai");
+                }}
+                className={inputClass(errors.selesai)}
               />
+              <ErrorText>{errors.selesai}</ErrorText>
             </div>
           </div>
+
           <p className="mt-2 text-xs text-gray-400">
-            Pastikan jam selesai lebih besar dari jam mulai.
+            Jam operasional 07.00–17.00 dengan durasi maksimal 3 jam.
           </p>
         </div>
 
@@ -195,29 +369,39 @@ export default function FormPinjam({ ruangId }: Props) {
             id="jumlahOrang"
             type="number"
             min="1"
-            max="1000"
-            required
+            step="1"
             value={jumlahOrang}
-            onChange={(e) => setJumlahOrang(Number(e.target.value))}
-            className={inputClass}
+            onChange={(e) => {
+              setJumlahOrang(Number(e.target.value));
+              ubahError("jumlahOrang");
+            }}
+            className={inputClass(errors.jumlahOrang)}
           />
+          <ErrorText>{errors.jumlahOrang}</ErrorText>
           <p className="mt-1.5 text-xs text-gray-400">
-            Masukkan jumlah orang yang akan menggunakan ruangan.
+            Jumlah orang tidak boleh melebihi kapasitas ruangan.
           </p>
         </div>
 
-        {/* Notifikasi */}
-        {pesan && (
+        {/* Error umum */}
+        {errors.umum && (
+          <p role="alert" className="text-sm text-red-600">
+            {errors.umum}
+          </p>
+        )}
+
+        {/* Notifikasi Berhasil */}
+        {berhasil && (
           <div
             role="status"
-            aria-live="polite"
-            className={`rounded-lg border px-4 py-3 text-sm leading-relaxed ${
-              berhasil
-                ? "border-green-200 bg-green-50 text-green-700"
-                : "border-red-200 bg-red-50 text-red-700"
-            }`}
+            className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm leading-relaxed text-green-700"
           >
-            {pesan}
+            {pesanBerhasil}
+            {idPengajuan !== null && (
+              <p className="mt-2 font-semibold">
+                ID Pengajuan: #{idPengajuan}
+              </p>
+            )}
           </div>
         )}
 
