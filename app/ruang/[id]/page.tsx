@@ -1,8 +1,9 @@
-
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ambilRuang } from "@/data/ambil";
-import FormSewa from "@/components/FormPinjam";
+import {
+  ambilRuangById,
+  ambilJadwalRuang,
+} from "@/data/ambil";
 
 type Props = {
   params: Promise<{
@@ -13,74 +14,131 @@ type Props = {
 export default async function DetailRuang({ params }: Props) {
   const { id } = await params;
 
-  const semuaRuang = await ambilRuang();
-
-  const ruang = semuaRuang.find(
-    (item) => item.id === Number(id)
-  );
+  const ruang = await ambilRuangById(id);
 
   if (!ruang) {
     notFound();
   }
 
+  const jadwal = await ambilJadwalRuang(id);
+
   return (
-    <main className="min-h-screen bg-slate-50 px-6 py-12">
-      <div className="mx-auto max-w-3xl">
+    <main className="min-h-screen bg-gray-50 px-6 py-10">
+      <div className="mx-auto max-w-5xl">
+
         <Link
           href="/ruang"
-          className="font-medium text-blue-600 hover:underline"
+          className="mb-6 inline-block text-sm text-blue-600 hover:underline"
         >
-          Kembali ke Katalog
+          ← Kembali ke Daftar Ruang
         </Link>
 
-        <div className="mt-6 rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-          <span className="rounded-full bg-blue-50 px-3 py-1 text-sm font-medium text-blue-700">
-            {ruang.jenis}
-          </span>
+        <section className="rounded-xl border bg-white p-6 shadow-sm">
+          <div className="mb-4 flex items-center justify-between">
+            <span className="rounded-full bg-blue-100 px-3 py-1 text-sm capitalize text-blue-700">
+              {ruang.jenis}
+            </span>
 
-          <h1 className="mt-5 text-3xl font-bold text-slate-900">
+            <span className="text-sm text-green-600">
+              Aktif
+            </span>
+          </div>
+
+          <h1 className="text-3xl font-bold text-gray-900">
             {ruang.nama}
           </h1>
 
-          <p className="mt-4 leading-relaxed text-slate-600">
-            {ruang.deskripsi}
-          </p>
-
-          <div className="mt-8 border-t border-slate-200 pt-6">
-            <h2 className="text-lg font-semibold text-slate-900">
-              Informasi Ruang
-            </h2>
-
-            <FormSewa ruangId={ruang.id} />
-
-            <div className="mt-4 space-y-3 text-slate-600">
-              <p>
-                <strong className="text-slate-900">ID:</strong>{" "}
-                {ruang.id}
-              </p>
-
-              <p>
-                <strong className="text-slate-900">Jenis:</strong>{" "}
-                {ruang.jenis}
-              </p>
-
-              <p>
-                <strong className="text-slate-900">Kapasitas:</strong>{" "}
-                {ruang.kapasitas} orang
-              </p>
-
-              <p>
-                <strong className="text-slate-900">Lokasi:</strong>{" "}
+          <div className="mt-6 grid gap-5 sm:grid-cols-3">
+            <div>
+              <p className="text-sm text-gray-400">Lokasi</p>
+              <p className="mt-1 font-medium text-gray-800">
                 {ruang.lokasi}
               </p>
+            </div>
 
-              <p>
-                <strong className="text-slate-900">Status:</strong>{" "}
-                {ruang.aktif ? "Aktif" : "Tidak Aktif"}
+            <div>
+              <p className="text-sm text-gray-400">Kapasitas</p>
+              <p className="mt-1 font-medium text-gray-800">
+                {ruang.kapasitas} orang
+              </p>
+            </div>
+
+            <div>
+              <p className="text-sm text-gray-400">Jenis Ruang</p>
+              <p className="mt-1 font-medium capitalize text-gray-800">
+                {ruang.jenis}
               </p>
             </div>
           </div>
-        </div>
+
+          <Link
+            href={`/pinjam?ruang_id=${ruang.id}`}
+            className="mt-8 inline-block rounded-lg bg-blue-600 px-6 py-3 font-medium text-white hover:bg-blue-700"
+          >
+            Ajukan Peminjaman
+          </Link>
+        </section>
+
+        <section className="mt-8 rounded-xl border bg-white p-6 shadow-sm">
+          <div className="mb-6">
+            <h2 className="text-xl font-bold text-gray-900">
+              Jadwal Penggunaan Ruang
+            </h2>
+
+            <p className="mt-1 text-sm text-gray-500">
+              Jadwal peminjaman yang telah disetujui.
+            </p>
+          </div>
+
+          {jadwal.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b bg-gray-50 text-gray-600">
+                    <th className="p-3">Tanggal</th>
+                    <th className="p-3">Jam Mulai</th>
+                    <th className="p-3">Jam Selesai</th>
+                    <th className="p-3">Jumlah Orang</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {jadwal.map((item) => (
+                    <tr key={item.id} className="border-b">
+                      <td className="p-3">
+                        {new Date(
+                          `${item.tanggal}T00:00:00`
+                        ).toLocaleDateString("id-ID")}
+                      </td>
+
+                      <td className="p-3">
+                        {item.mulai}
+                      </td>
+
+                      <td className="p-3">
+                        {item.selesai}
+                      </td>
+
+                      <td className="p-3">
+                        {item.jumlah_orang} orang
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="rounded-lg bg-gray-50 py-10 text-center">
+              <p className="font-medium text-gray-700">
+                Belum ada jadwal peminjaman.
+              </p>
+              <p className="mt-1 text-sm text-gray-400">
+                Ruangan belum memiliki jadwal yang disetujui.
+              </p>
+            </div>
+          )}
+        </section>
+
       </div>
     </main>
   );

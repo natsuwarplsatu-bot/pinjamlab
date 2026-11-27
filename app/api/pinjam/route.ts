@@ -1,6 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server";
-import { supabaseServer } from "@/lib/supabase_server";
+import { supabaseAdmin } from "@/lib/supabase_server";
 
 export async function POST(request: NextRequest) {
   try {
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { data: ruang, error: errorRuang } =
-      await supabaseServer
+      await supabaseAdmin
         .from("ruang")
         .select("id, aktif, kapasitas")
         .eq("id", ruang_id)
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { data, error } = await supabaseServer
+    const { data, error } = await supabaseAdmin
       .from("peminjaman")
       .insert({
         ruang_id: Number(ruang_id),
@@ -114,7 +114,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const { data, error } = await supabaseServer
+    const { data, error } = await supabaseAdmin
       .from("peminjaman")
       .select(`
         id,

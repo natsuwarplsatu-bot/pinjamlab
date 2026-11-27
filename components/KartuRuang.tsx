@@ -8,45 +8,50 @@ type Props = {
     jenis: string;
     kapasitas: number;
     lokasi: string;
-    aktif: boolean;
   };
 };
 
 export default function KartuRuang({ ruang }: Props) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition hover:shadow-md">
-      <span className="rounded-full bg-blue-50 px-3 py-1 text-sm font-medium text-blue-700">
-        {ruang.jenis}
-      </span>
+    <Link
+      href={`/ruang/${ruang.id}`}
+      className="group block rounded-xl border border-gray-200 bg-white p-5 transition-all duration-200 hover:border-blue-300 hover:shadow-md"
+    >
+      <div className="mb-4 flex items-center justify-between">
+        <span className="rounded-md bg-blue-50 px-3 py-1 text-xs font-medium capitalize text-blue-700">
+          {ruang.jenis}
+        </span>
 
-      <h2 className="mt-5 text-xl font-bold text-slate-900">
+        <span className="text-xs text-gray-400">
+          ID: {ruang.id}
+        </span>
+      </div>
+
+      <h2 className="mb-3 text-lg font-semibold text-gray-900 group-hover:text-blue-600">
         {ruang.nama}
       </h2>
 
-      <div className="mt-4 space-y-2 text-sm text-slate-600">
-        <p>Kapasitas: {ruang.kapasitas} orang</p>
-        <p>Lokasi: {ruang.lokasi}</p>
+      <div className="space-y-2 text-sm text-gray-500">
+        <p>
+          <span className="font-medium text-gray-700">Lokasi:</span>{" "}
+          {ruang.lokasi}
+        </p>
 
         <p>
-          Status:{" "}
-          <span
-            className={
-              ruang.aktif
-                ? "font-medium text-green-600"
-                : "font-medium text-red-600"
-            }
-          >
-            {ruang.aktif ? "Aktif" : "Tidak Aktif"}
-          </span>
+          <span className="font-medium text-gray-700">Kapasitas:</span>{" "}
+          {ruang.kapasitas} orang
         </p>
       </div>
 
-      <Link
-        href={`/ruang/${ruang.id}`}
-        className="mt-6 block rounded-lg bg-blue-600 px-4 py-2.5 text-center font-medium text-white hover:bg-blue-700"
-      >
-        Lihat Detail
-      </Link>
-    </div>
+      <div className="mt-5 flex items-center justify-between border-t border-gray-100 pt-4">
+        <span className="text-sm font-medium text-blue-600">
+          Lihat Detail
+        </span>
+
+        <span className="text-blue-600 transition-transform group-hover:translate-x-1">
+          →
+        </span>
+      </div>
+    </Link>
   );
 }
