@@ -1,9 +1,9 @@
-
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { keluar } from "@/app/login/action";
 import { pastikanAdmin } from "@/lib/sesi";
 import { connection } from "next/server";
+import FormKonfirmasi from "@/components/FormKonfirmasi";
 
 export const metadata: Metadata = {
   title: {
@@ -21,22 +21,37 @@ async function IsiAdminLayout({
   await pastikanAdmin();
 
   return (
-    <div>
-      <div className="mb-6 flex items-center justify-between rounded-lg bg-slate-800 px-4 py-2 text-white">
-        <span className="font-semibold">Panel Admin</span>
+    <main className="min-h-screen bg-white">
+      <header className="border-b border-gray-200 bg-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
+          <div>
+            <h1 className="text-lg font-semibold tracking-tight text-gray-900">
+              PinjamLab
+            </h1>
+            <p className="mt-0.5 text-xs text-gray-500">
+              Panel Administrasi
+            </p>
+          </div>
 
-        <form action={keluar}>
-          <button
-            type="submit"
-            className="text-sm underline"
+          <FormKonfirmasi
+            action={keluar}
+            pesan="Apakah kamu yakin ingin keluar dari akun admin?"
+            className="inline"
           >
-            Keluar
-          </button>
-        </form>
-      </div>
+            <button
+              type="submit"
+              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+            >
+              Keluar
+            </button>
+          </FormKonfirmasi>
+        </div>
+      </header>
 
-      {children}
-    </div>
+      <div className="mx-auto w-full max-w-7xl px-5 py-6 sm:px-8 sm:py-8">
+        {children}
+      </div>
+    </main>
   );
 }
 
@@ -46,9 +61,11 @@ export default function AdminLayout({
   return (
     <Suspense
       fallback={
-        <p className="p-4 text-slate-500">
-          Memuat panel admin...
-        </p>
+        <main className="flex min-h-screen items-center justify-center bg-white">
+          <p className="text-sm text-gray-500">
+            Memuat panel admin...
+          </p>
+        </main>
       }
     >
       <IsiAdminLayout>{children}</IsiAdminLayout>
