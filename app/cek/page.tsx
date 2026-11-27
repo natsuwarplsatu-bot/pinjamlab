@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -70,144 +69,191 @@ export default function HalamanCek() {
     );
   }
 
+  function formatStatus(status: string) {
+    switch (status) {
+      case "disetujui":
+        return "Disetujui";
+      case "ditolak":
+        return "Ditolak";
+      default:
+        return "Menunggu Persetujuan";
+    }
+  }
+
+  const inputClass =
+    "w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition-all duration-200 placeholder:text-gray-400 hover:border-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+
+  const labelClass =
+    "mb-2 block text-sm font-medium text-gray-700";
+
   return (
-    <main className="min-h-screen bg-slate-50 px-6 py-12">
+    <main className="min-h-screen bg-white px-5 py-8 sm:px-8 sm:py-10">
       <div className="mx-auto max-w-3xl">
-        <h1 className="text-3xl font-bold text-slate-900">
-          Cek Status Peminjaman
-        </h1>
+        {/* Header */}
+        <div className="mb-8">
+          <p className="mb-2 text-sm font-medium text-blue-700">
+            Informasi Pengajuan
+          </p>
 
-        <p className="mt-2 text-slate-600">
-          Masukkan ID peminjaman dan nama untuk melihat status pengajuan.
-        </p>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+            Cek Status Peminjaman
+          </h1>
 
-        <form
-          onSubmit={cekStatus}
-          className="mt-8 space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
-        >
-          <div>
-            <label className="mb-2 block font-medium text-slate-700">
-              ID Peminjaman
-            </label>
-            <input
-              type="number"
-              min="1"
-              value={id}
-              onChange={(e) => setId(e.target.value)}
-              required
-              placeholder="Masukkan ID peminjaman"
-              className="w-full rounded-lg border border-slate-300 p-3"
-            />
+          <p className="mt-2 text-sm leading-relaxed text-gray-500">
+            Periksa perkembangan pengajuan peminjaman ruangan
+            menggunakan ID peminjaman dan nama yang terdaftar.
+          </p>
+        </div>
+
+        {/* Form Pencarian */}
+        <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+          <div className="border-b border-gray-200 px-5 py-5 sm:px-7">
+            <h2 className="text-lg font-semibold text-gray-900">
+              Cari Pengajuan
+            </h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Masukkan informasi sesuai data saat mengajukan peminjaman.
+            </p>
           </div>
 
-          <div>
-            <label className="mb-2 block font-medium text-slate-700">
-              Nama Peminjam
-            </label>
-            <input
-              type="text"
-              value={nama}
-              onChange={(e) => setNama(e.target.value)}
-              required
-              placeholder="Masukkan nama sesuai pengajuan"
-              className="w-full rounded-lg border border-slate-300 p-3"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+          <form
+            onSubmit={cekStatus}
+            className="space-y-5 px-5 py-6 sm:px-7"
           >
-            {loading ? "Memeriksa..." : "Cek Status"}
-          </button>
-        </form>
+            <div>
+              <label htmlFor="id" className={labelClass}>
+                ID Peminjaman
+              </label>
+              <input
+                id="id"
+                type="number"
+                min="1"
+                value={id}
+                onChange={(e) => setId(e.target.value)}
+                required
+                placeholder="Masukkan ID peminjaman"
+                className={inputClass}
+              />
+            </div>
 
+            <div>
+              <label htmlFor="nama" className={labelClass}>
+                Nama Peminjam
+              </label>
+              <input
+                id="nama"
+                type="text"
+                value={nama}
+                onChange={(e) => setNama(e.target.value)}
+                required
+                placeholder="Masukkan nama sesuai pengajuan"
+                className={inputClass}
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition-all duration-200 hover:bg-blue-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading ? "Memeriksa Pengajuan..." : "Cek Status Peminjaman"}
+            </button>
+          </form>
+        </section>
+
+        {/* Pesan Error */}
         {pesan && (
-          <div className="mt-6 rounded-lg bg-red-50 p-4 text-red-700">
+          <div
+            role="alert"
+            className="mt-6 rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm leading-relaxed text-red-700"
+          >
             {pesan}
           </div>
         )}
 
+        {/* Hasil Pencarian */}
         {data && (
-          <div className="mt-8 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-xl font-bold text-slate-900">
-                Detail Peminjaman
-              </h2>
+          <section className="mt-8 overflow-hidden rounded-xl border border-gray-200 bg-white animate-[fadeIn_300ms_ease-out]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-5 sm:px-7">
+              <div>
+                <h2 className="text-lg font-semibold text-gray-900">
+                  Detail Peminjaman
+                </h2>
+                <p className="mt-1 text-sm text-gray-500">
+                  Informasi pengajuan nomor #{data.id}
+                </p>
+              </div>
 
               <span
-                className={`rounded-full px-3 py-1 text-sm font-semibold ${
+                className={`inline-flex rounded-full border px-3 py-1.5 text-xs font-semibold ${
                   data.status === "disetujui"
-                    ? "bg-green-100 text-green-700"
+                    ? "border-green-200 bg-green-50 text-green-700"
                     : data.status === "ditolak"
-                    ? "bg-red-100 text-red-700"
-                    : "bg-yellow-100 text-yellow-700"
+                    ? "border-red-200 bg-red-50 text-red-700"
+                    : "border-yellow-200 bg-yellow-50 text-yellow-700"
                 }`}
               >
-                {data.status}
+                {formatStatus(data.status)}
               </span>
             </div>
 
-            <div className="mt-6 space-y-4 text-slate-600">
-              <p>
-                <strong className="text-slate-900">
-                  ID Peminjaman:
-                </strong>{" "}
-                {data.id}
-              </p>
-
-              <p>
-                <strong className="text-slate-900">
-                  Nama Peminjam:
-                </strong>{" "}
-                {data.peminjam}
-              </p>
-
-              <p>
-                <strong className="text-slate-900">
-                  ID Ruangan:
-                </strong>{" "}
-                {data.ruang_id}
-              </p>
-
-              <p>
-                <strong className="text-slate-900">
-                  Keperluan:
-                </strong>{" "}
-                {data.keperluan}
-              </p>
-
-              <p>
-                <strong className="text-slate-900">
-                  Tanggal:
-                </strong>{" "}
-                {formatTanggal(data.tanggal)}
-              </p>
-
-              <p>
-                <strong className="text-slate-900">
-                  Jam:
-                </strong>{" "}
-                {data.mulai.slice(0, 5)} - {data.selesai.slice(0, 5)}
-              </p>
-
-              <p>
-                <strong className="text-slate-900">
-                  Jumlah Orang:
-                </strong>{" "}
-                {data.jumlah_orang} orang
-              </p>
-
-              {data.status === "ditolak" && data.alasan_tolak && (
-                <div className="rounded-lg bg-red-50 p-4 text-red-700">
-                  <strong>Alasan Penolakan:</strong>
-                  <p className="mt-1">{data.alasan_tolak}</p>
+            <div className="divide-y divide-gray-100 px-5 sm:px-7">
+              {[
+                ["ID Peminjaman", data.id],
+                ["Nama Peminjam", data.peminjam],
+                ["ID Ruangan", data.ruang_id],
+                ["Keperluan", data.keperluan],
+                ["Tanggal Peminjaman", formatTanggal(data.tanggal)],
+                [
+                  "Waktu Peminjaman",
+                  `${data.mulai.slice(0, 5)} - ${data.selesai.slice(0, 5)}`,
+                ],
+                ["Jumlah Orang", `${data.jumlah_orang} orang`],
+              ].map(([label, value]) => (
+                <div
+                  key={String(label)}
+                  className="grid gap-1 py-4 sm:grid-cols-[180px_1fr] sm:gap-5"
+                >
+                  <p className="text-sm text-gray-500">{label}</p>
+                  <p className="break-words text-sm font-medium text-gray-900">
+                    {value}
+                  </p>
                 </div>
-              )}
+              ))}
             </div>
-          </div>
+
+            {data.status === "ditolak" && data.alasan_tolak && (
+              <div className="border-t border-red-100 bg-red-50/70 px-5 py-5 sm:px-7">
+                <p className="text-sm font-semibold text-red-800">
+                  Alasan Penolakan
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-red-700">
+                  {data.alasan_tolak}
+                </p>
+              </div>
+            )}
+
+            {data.status === "menunggu" && (
+              <div className="border-t border-yellow-100 bg-yellow-50/60 px-5 py-4 sm:px-7">
+                <p className="text-sm leading-relaxed text-yellow-800">
+                  Pengajuan kamu masih menunggu pemeriksaan dan persetujuan admin.
+                </p>
+              </div>
+            )}
+
+            {data.status === "disetujui" && (
+              <div className="border-t border-green-100 bg-green-50/60 px-5 py-4 sm:px-7">
+                <p className="text-sm leading-relaxed text-green-800">
+                  Pengajuan peminjaman telah disetujui. Silakan gunakan ruangan sesuai jadwal yang ditentukan.
+                </p>
+              </div>
+            )}
+          </section>
         )}
+
+        <p className="mt-6 text-center text-xs text-gray-400">
+          PinjamLab · Sistem Informasi Peminjaman Ruangan
+        </p>
       </div>
     </main>
   );

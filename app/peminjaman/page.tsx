@@ -1,4 +1,3 @@
-
 import { Suspense } from "react";
 import { ambilRuang } from "@/data/ambil";
 import FormAjukanPinjam from "@/components/FormAjukan";
@@ -7,17 +6,42 @@ async function IsiHalamanPeminjaman() {
   const semuaRuang = await ambilRuang();
 
   return (
-    <main className="min-h-screen bg-slate-50 px-6 py-12">
+    <main className="min-h-screen bg-white px-5 py-8 sm:px-8 sm:py-10">
       <div className="mx-auto max-w-3xl">
-        <h1 className="text-3xl font-bold text-slate-900">
-          Ajukan Peminjaman
-        </h1>
+        {/* Header Halaman */}
+        <div className="mb-8">
+          <p className="mb-2 text-sm font-medium text-blue-700">
+            Layanan Peminjaman
+          </p>
 
-        <p className="mt-2 text-slate-600">
-          Isi formulir berikut untuk mengajukan peminjaman ruangan.
-        </p>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+            Ajukan Peminjaman
+          </h1>
 
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-gray-500">
+            Isi formulir berikut dengan lengkap untuk mengajukan
+            penggunaan ruangan. Pengajuan akan diperiksa oleh admin
+            sebelum mendapatkan persetujuan.
+          </p>
+        </div>
+
+        {/* Informasi */}
+        <div className="mb-6 rounded-xl border border-blue-100 bg-blue-50/50 px-5 py-4">
+          <p className="text-sm font-medium text-gray-800">
+            Informasi Pengajuan
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-gray-600">
+            Pastikan ruangan, tanggal, dan waktu peminjaman sudah
+            sesuai sebelum mengirim formulir.
+          </p>
+        </div>
+
+        {/* Form Pengajuan */}
         <FormAjukanPinjam daftarRuang={semuaRuang} />
+
+        <p className="mt-5 text-center text-xs leading-relaxed text-gray-400">
+          PinjamLab · Sistem Informasi Peminjaman Ruangan
+        </p>
       </div>
     </main>
   );
@@ -27,9 +51,9 @@ export default function HalamanPeminjaman() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-slate-50 px-6 py-12">
+        <main className="min-h-screen bg-white px-5 py-10 sm:px-8">
           <div className="mx-auto max-w-3xl">
-            <p className="text-slate-600">
+            <p className="text-sm text-gray-500">
               Memuat data peminjaman...
             </p>
           </div>

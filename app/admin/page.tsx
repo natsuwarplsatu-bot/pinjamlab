@@ -1,6 +1,7 @@
 
 import { Suspense } from "react";
 import { connection } from "next/server";
+import Link from "next/link";
 
 import { supabaseAdmin } from "@/lib/supabase_server";
 import { pastikanAdmin } from "@/lib/sesi";
@@ -63,14 +64,23 @@ async function IsiAdmin({ searchParams }: Props) {
 
   return (
     <div className="space-y-7">
-      {/* Judul halaman */}
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-gray-900">
-          Kelola Peminjaman
-        </h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Ringkasan dan pengelolaan pengajuan peminjaman ruangan.
-        </p>
+      {/* Judul halaman dan tombol daftar ruang */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+            Kelola Peminjaman
+          </h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Ringkasan dan pengelolaan pengajuan peminjaman ruangan.
+          </p>
+        </div>
+
+        <Link
+          href="/admin/ruang"
+          className="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+        >
+          Lihat Daftar Ruangan
+        </Link>
       </div>
 
       {/* Notifikasi */}
