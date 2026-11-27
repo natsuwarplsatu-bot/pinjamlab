@@ -9,7 +9,7 @@ const menu = [
   { href: "/" },
   { href: "/ruang", teks: "Daftar Ruang" },
   { href: "/peminjaman", teks: "Ajukan Peminjaman" },
-  { href: "/jadwalpublic", teks: "Jadwal Public"},
+  { href: "/jadwal", teks: "Jadwal Publik" },
   { href: "/cek", teks: "Cek status" },
   { href: "/admin", teks: "Admin" },
 ];

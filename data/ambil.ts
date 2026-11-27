@@ -1,7 +1,6 @@
-
 import type { Ruang } from "@/data/ruang";
 import { supabase } from "@/lib/supabase";
-import { supabaseServer } from "@/lib/supabase_server";
+import { supabaseAdmin } from "@/lib/supabase_server";
 
 export async function ambilRuang() {
   const { data, error } = await supabase
@@ -18,7 +17,7 @@ export async function ambilRuang() {
 }
 
 export async function ambilPeminjaman() {
-  const db =  supabaseServer;
+  const db = supabaseAdmin; // sebelumnya: await supabaseAdmin()
 
   const { data, error } = await db
     .from("peminjaman")
