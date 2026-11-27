@@ -1,5 +1,6 @@
 
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -13,6 +14,9 @@ export const metadata: Metadata = {
 export default async function Login({
   searchParams,
 }: PageProps<"/login">) {
+  // Jalankan pemeriksaan saat ada permintaan halaman.
+  await connection();
+
   const { dari } = await searchParams;
 
   // Sudah masuk? Tidak perlu melihat formulir lagi.
