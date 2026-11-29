@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Peminjaman = {
   id: number;
@@ -22,6 +23,16 @@ export default function HalamanCek() {
   const [data, setData] = useState<Peminjaman | null>(null);
   const [pesan, setPesan] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Mengatur judul tab browser
+  useEffect(() => {
+    const judulSebelumnya = document.title;
+    document.title = "Cek Status Peminjaman · PinjamLab";
+
+    return () => {
+      document.title = judulSebelumnya;
+    };
+  }, []);
 
   async function cekStatus(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -111,6 +122,7 @@ export default function HalamanCek() {
             <h2 className="text-lg font-semibold text-gray-900">
               Cari Pengajuan
             </h2>
+
             <p className="mt-1 text-sm text-gray-500">
               Masukkan informasi sesuai data saat mengajukan peminjaman.
             </p>
@@ -124,6 +136,7 @@ export default function HalamanCek() {
               <label htmlFor="id" className={labelClass}>
                 ID Peminjaman
               </label>
+
               <input
                 id="id"
                 type="number"
@@ -140,6 +153,7 @@ export default function HalamanCek() {
               <label htmlFor="nama" className={labelClass}>
                 Nama Peminjam
               </label>
+
               <input
                 id="nama"
                 type="text"
@@ -156,7 +170,9 @@ export default function HalamanCek() {
               disabled={loading}
               className="w-full rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition-all duration-200 hover:bg-blue-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading ? "Memeriksa Pengajuan..." : "Cek Status Peminjaman"}
+              {loading
+                ? "Memeriksa Pengajuan..."
+                : "Cek Status Peminjaman"}
             </button>
           </form>
         </section>
@@ -179,6 +195,7 @@ export default function HalamanCek() {
                 <h2 className="text-lg font-semibold text-gray-900">
                   Detail Peminjaman
                 </h2>
+
                 <p className="mt-1 text-sm text-gray-500">
                   Informasi pengajuan nomor #{data.id}
                 </p>
@@ -214,7 +231,10 @@ export default function HalamanCek() {
                   key={String(label)}
                   className="grid gap-1 py-4 sm:grid-cols-[180px_1fr] sm:gap-5"
                 >
-                  <p className="text-sm text-gray-500">{label}</p>
+                  <p className="text-sm text-gray-500">
+                    {label}
+                  </p>
+
                   <p className="break-words text-sm font-medium text-gray-900">
                     {value}
                   </p>
@@ -222,17 +242,20 @@ export default function HalamanCek() {
               ))}
             </div>
 
+            {/* Alasan Penolakan */}
             {data.status === "ditolak" && data.alasan_tolak && (
               <div className="border-t border-red-100 bg-red-50/70 px-5 py-5 sm:px-7">
                 <p className="text-sm font-semibold text-red-800">
                   Alasan Penolakan
                 </p>
+
                 <p className="mt-2 text-sm leading-relaxed text-red-700">
                   {data.alasan_tolak}
                 </p>
               </div>
             )}
 
+            {/* Status Menunggu */}
             {data.status === "menunggu" && (
               <div className="border-t border-yellow-100 bg-yellow-50/60 px-5 py-4 sm:px-7">
                 <p className="text-sm leading-relaxed text-yellow-800">
@@ -241,6 +264,7 @@ export default function HalamanCek() {
               </div>
             )}
 
+            {/* Status Disetujui */}
             {data.status === "disetujui" && (
               <div className="border-t border-green-100 bg-green-50/60 px-5 py-4 sm:px-7">
                 <p className="text-sm leading-relaxed text-green-800">

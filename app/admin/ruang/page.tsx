@@ -3,12 +3,21 @@ import { connection } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase_server";
 import { pastikanAdmin } from "@/lib/sesi";
 import FormKonfirmasi from "@/components/FormKonfirmasi";
+import { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: {
+    default: "Admin",
+    template: "%s · AdminRuang",
+  },
+};
 
 import {
   tambahRuang,
   ubahStatusRuang,
   hapusRuang,
 } from "./action";
+
 
 type Props = {
   searchParams: Promise<{

@@ -1,5 +1,13 @@
 import { Suspense } from "react";
 import { supabaseAdmin } from "@/lib/supabase_server";
+import { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: {
+    default: "Jadwal Peminjaman",
+    template: "%s · PinjamLab",
+  },
+};
 
 async function IsiJadwal() {
   const { data: semuaPeminjaman, error } = await supabaseAdmin

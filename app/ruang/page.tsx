@@ -1,6 +1,15 @@
+
+import type { Metadata } from "next";
 import { ambilRuang } from "@/data/ambil";
 import KartuRuang from "@/components/KartuRuang";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: {
+    default: "Ruang",
+    template: "%s · Ruang",
+  },
+};
 
 type Props = {
   searchParams: Promise<{

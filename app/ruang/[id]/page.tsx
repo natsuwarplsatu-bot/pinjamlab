@@ -5,6 +5,15 @@ import {
   ambilJadwalRuang,
 } from "@/data/ambil";
 
+import { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: {
+    default: "Detail Ruang",
+    template: "%s · PinjamLab",
+  },
+};
+
 type Props = {
   params: Promise<{
     id: string;

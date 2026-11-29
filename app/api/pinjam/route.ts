@@ -34,9 +34,7 @@ function tambahHari(tanggal: string, jumlah: number): string {
 }
 
 function tanggalValid(tanggal: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) {
-    return false;
-  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return false;
 
   const [tahun, bulan, hari] = tanggal.split("-").map(Number);
   const hasil = new Date(Date.UTC(tahun, bulan - 1, hari));
@@ -69,6 +67,10 @@ function waktuValid(jam: string): boolean {
 function gagal(pesan: string, status = 400) {
   return NextResponse.json({ pesan }, { status });
 }
+
+// ==========================================
+// POST: Mengajukan peminjaman
+// ==========================================
 
 export async function POST(request: NextRequest) {
   try {
@@ -112,10 +114,7 @@ export async function POST(request: NextRequest) {
     }
 
     const hariIni = tanggalJakarta();
-    const batasTanggal = tambahHari(
-      hariIni,
-      MAKS_HARI_KE_DEPAN
-    );
+    const batasTanggal = tambahHari(hariIni, MAKS_HARI_KE_DEPAN);
 
     if (tanggal < hariIni) {
       return gagal("Tanggal peminjaman tidak boleh berada di masa lalu.");
@@ -158,16 +157,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Pastikan ruangan tersedia dan aktif
-    const { data: ruang, error: errorRuang } =
-      await supabaseAdmin
-        .from("ruang")
-        .select("id, nama, aktif, kapasitas")
-        .eq("id", ruangId)
-        .maybeSingle();
+    // Periksa ruangan
+    const { data: ruang, error: errorRuang } = await supabaseAdmin
+      .from("ruang")
+      .select("id, nama, aktif, kapasitas")
+      .eq("id", ruangId)
+      .maybeSingle();
 
     if (errorRuang) {
-      console.error("Gagal mengambil ruangan:", errorRuang.message);
+      console.error("GAGAL MENGAMBIL RUANGAN:", {
+        code: errorRuang.code,
+        message: errorRuang.message,
+        details: errorRuang.details,
+        hint: errorRuang.hint,
+      });
+
       return gagal("Tidak dapat memeriksa ketersediaan ruangan.", 500);
     }
 
@@ -184,23 +188,24 @@ export async function POST(request: NextRequest) {
     }
 
     // Periksa bentrok dengan peminjaman yang sudah disetujui.
-    // Jadwal yang menempel tetap diperbolehkan.
-    const { data: bentrok, error: errorBentrok } =
-      await supabaseAdmin
-        .from("peminjaman")
-        .select("id")
-        .eq("ruang_id", ruangId)
-        .eq("tanggal", tanggal)
-        .eq("status", "disetujui")
-        .lt("mulai", selesai)
-        .gt("selesai", mulai)
-        .limit(1);
+    // Dua jadwal yang menempel tetap diperbolehkan.
+    const { data: bentrok, error: errorBentrok } = await supabaseAdmin
+      .from("peminjaman")
+      .select("id")
+      .eq("ruang_id", ruangId)
+      .eq("tanggal", tanggal)
+      .eq("status", "disetujui")
+      .lt("mulai", selesai)
+      .gt("selesai", mulai)
+      .limit(1);
 
     if (errorBentrok) {
-      console.error(
-        "Gagal memeriksa bentrok jadwal:",
-        errorBentrok.message
-      );
+      console.error("GAGAL MEMERIKSA BENTROK JADWAL:", {
+        code: errorBentrok.code,
+        message: errorBentrok.message,
+        details: errorBentrok.details,
+        hint: errorBentrok.hint,
+      });
 
       return gagal(
         "Tidak dapat memeriksa jadwal ruangan. Silakan coba kembali.",
@@ -210,7 +215,8 @@ export async function POST(request: NextRequest) {
 
     if (bentrok && bentrok.length > 0) {
       return gagal(
-        "Maaf, ruangan sudah memiliki jadwal peminjaman yang disetujui pada waktu tersebut. Silakan pilih jam lain."
+        "Jadwal ruangan bentrok. Silakan pilih jam peminjaman lainnya.",
+        409
       );
     }
 
@@ -230,10 +236,21 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) {
-      console.error(
-        "Gagal menyimpan peminjaman:",
-        error.message
-      );
+      // Catat penyebab asli kegagalan dari Supabase
+      console.error("DETAIL ERROR SUPABASE:", {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+
+      // PostgreSQL exclusion constraint: jadwal bertumpuk
+      if (error.code === "23P01") {
+        return gagal(
+          "Jadwal ruangan bentrok. Silakan pilih jam peminjaman lainnya.",
+          409
+        );
+      }
 
       return gagal(
         "Maaf, pengajuan belum berhasil disimpan. Silakan coba kembali.",
@@ -250,11 +267,15 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    console.error("Kesalahan API peminjaman:", error);
+    console.error("KESALAHAN API PEMINJAMAN:", error);
 
     return gagal("Terjadi kesalahan pada server.", 500);
   }
 }
+
+// ==========================================
+// GET: Mengecek status peminjaman
+// ==========================================
 
 export async function GET(request: NextRequest) {
   try {
@@ -287,10 +308,12 @@ export async function GET(request: NextRequest) {
       .maybeSingle();
 
     if (error) {
-      console.error(
-        "Gagal mengecek peminjaman:",
-        error.message
-      );
+      console.error("GAGAL MENGECEK PEMINJAMAN:", {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
 
       return gagal("Gagal mengambil status peminjaman.", 500);
     }
@@ -307,7 +330,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(data);
   } catch (error) {
-    console.error("Kesalahan pengecekan:", error);
+    console.error("KESALAHAN PENGECEKAN:", error);
+
     return gagal("Terjadi kesalahan pada server.", 500);
   }
 }

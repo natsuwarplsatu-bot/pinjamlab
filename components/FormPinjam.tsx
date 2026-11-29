@@ -80,6 +80,7 @@ export default function FormPinjam({ ruangId }: Props) {
       delete baru.umum;
       return baru;
     });
+
     setBerhasil(false);
   }
 
@@ -165,14 +166,19 @@ export default function FormPinjam({ ruangId }: Props) {
       if (!response.ok) {
         const pesan = hasil.pesan || "Pengajuan gagal disimpan.";
 
-        if (/tanggal|hari|60 hari/i.test(pesan)) {
+        // Jadwal bentrok ditampilkan sebagai notifikasi merah umum
+        if (
+          /bentrok|bertabrakan|jadwal|sudah digunakan/i.test(pesan)
+        ) {
+          setErrors({ umum: pesan });
+        } else if (/tanggal|hari|60 hari/i.test(pesan)) {
           setErrors({ tanggal: pesan });
         } else if (/jam mulai/i.test(pesan)) {
           setErrors({ mulai: pesan });
-        } else if (/jam selesai|durasi|jam peminjaman|jam operasional/i.test(pesan)) {
+        } else if (
+          /jam selesai|durasi|jam peminjaman|jam operasional/i.test(pesan)
+        ) {
           setErrors({ selesai: pesan });
-        } else if (/bentrok|bertabrakan|jadwal|sudah digunakan/i.test(pesan)) {
-          setErrors({ tanggal: pesan });
         } else if (/kapasitas|jumlah orang/i.test(pesan)) {
           setErrors({ jumlahOrang: pesan });
         } else if (/nama peminjam/i.test(pesan)) {
@@ -201,6 +207,7 @@ export default function FormPinjam({ ruangId }: Props) {
       setErrors({});
     } catch (error) {
       console.error("Gagal mengirim pengajuan:", error);
+
       setErrors({
         umum: "Tidak dapat menghubungi server. Periksa koneksi dan coba kembali.",
       });
@@ -211,7 +218,9 @@ export default function FormPinjam({ ruangId }: Props) {
 
   const inputClass = (error?: string) =>
     `w-full rounded-lg border ${
-      error ? "border-red-500 focus:border-red-500 focus:ring-red-100" : "border-gray-300 focus:border-blue-500 focus:ring-blue-100"
+      error
+        ? "border-red-500 focus:border-red-500 focus:ring-red-100"
+        : "border-gray-300 focus:border-blue-500 focus:ring-blue-100"
     } bg-white px-4 py-3 text-sm text-gray-900 outline-none transition-all duration-200 placeholder:text-gray-400 hover:border-gray-400 focus:ring-2`;
 
   const labelClass = "mb-2 block text-sm font-medium text-gray-700";
@@ -383,11 +392,15 @@ export default function FormPinjam({ ruangId }: Props) {
           </p>
         </div>
 
-        {/* Error umum */}
+        {/* Notifikasi Gagal */}
         {errors.umum && (
-          <p role="alert" className="text-sm text-red-600">
-            {errors.umum}
-          </p>
+          <div
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-700"
+          >
+            <p className="font-medium">Pengajuan belum berhasil</p>
+            <p className="mt-1">{errors.umum}</p>
+          </div>
         )}
 
         {/* Notifikasi Berhasil */}
@@ -396,7 +409,9 @@ export default function FormPinjam({ ruangId }: Props) {
             role="status"
             className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm leading-relaxed text-green-700"
           >
-            {pesanBerhasil}
+            <p className="font-medium">Pengajuan berhasil</p>
+            <p className="mt-1">{pesanBerhasil}</p>
+
             {idPengajuan !== null && (
               <p className="mt-2 font-semibold">
                 ID Pengajuan: #{idPengajuan}

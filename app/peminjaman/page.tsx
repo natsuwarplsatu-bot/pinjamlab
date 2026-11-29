@@ -1,6 +1,13 @@
 import { Suspense } from "react";
 import { ambilRuang } from "@/data/ambil";
 import FormAjukanPinjam from "@/components/FormAjukan";
+import type { Metadata } from "next";
+export const metadata: Metadata = {
+  title: {
+    default: "Ajukan Peminjaman",
+    template: "%s · PinjamLab",
+  },
+};
 
 async function IsiHalamanPeminjaman() {
   const semuaRuang = await ambilRuang();

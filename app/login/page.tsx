@@ -22,7 +22,7 @@ export default function Login({
   return (
     <Suspense
       fallback={
-        <main className="flex min-h-screen items-center justify-center bg-white">
+        <main className="flex min-h-screen items-center justify-center bg-gray-50">
           <p className="text-sm text-gray-500">
             Memuat halaman login...
           </p>
@@ -50,8 +50,10 @@ async function KontenLogin({
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-white px-5 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-5 py-12">
       <div className="w-full max-w-md">
+
+        {/* Header */}
         <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold tracking-tight text-gray-900">
             PinjamLab
@@ -62,26 +64,41 @@ async function KontenLogin({
           </p>
         </div>
 
-        <section className="rounded-xl border border-gray-200 bg-white p-7 sm:p-8">
-          <div className="mb-7">
-            <h2 className="text-xl font-semibold text-gray-900">
-              Masuk Admin
+        {/* Login Card */}
+        <section className="rounded-2xl border border-gray-200 bg-white p-7 shadow-sm sm:p-9">
+
+          <div className="mb-8">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-blue-600">
+              Administrator
+            </p>
+
+            <h2 className="text-2xl font-semibold tracking-tight text-gray-900">
+              Selamat Datang
             </h2>
 
             <p className="mt-2 text-sm leading-relaxed text-gray-500">
-              Masuk untuk mengelola data ruangan dan pengajuan
-              peminjaman.
+              Silakan masuk menggunakan akun admin untuk
+              mengelola data ruangan dan pengajuan peminjaman.
             </p>
           </div>
 
           <FormMasuk
             dari={typeof dari === "string" ? dari : "/admin"}
           />
+
         </section>
 
-        <p className="mt-6 text-center text-xs text-gray-400">
-          PinjamLab · Sistem Pengelolaan Ruangan
-        </p>
+        {/* Footer */}
+        <div className="mt-8 text-center">
+          <p className="text-xs text-gray-400">
+            PinjamLab
+          </p>
+
+          <p className="mt-1 text-xs text-gray-400">
+            Sistem Pengelolaan Peminjaman Ruangan
+          </p>
+        </div>
+
       </div>
     </main>
   );
