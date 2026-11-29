@@ -29,7 +29,7 @@ async function IsiAdminLayout({
               PinjamLab
             </h1>
             <p className="mt-0.5 text-xs text-gray-500">
-              Panel Administrasi
+              Panel Admin
             </p>
           </div>
 
