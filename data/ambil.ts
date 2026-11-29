@@ -1,3 +1,4 @@
+
 import { supabaseAdmin } from "@/lib/supabase_server";
 
 // Mengambil semua ruang aktif
@@ -55,4 +56,51 @@ export async function ambilJadwalRuang(ruangId: string) {
   }
 
   return data ?? [];
+}
+
+// Tipe data jadwal peminjaman yang sudah disetujui
+type JadwalDisetujui = {
+  id: number;
+  tanggal: string;
+  mulai: string;
+  selesai: string;
+  jumlah_orang: number;
+  ruang: {
+    nama: string;
+  }[] | null;
+};
+
+// Mengambil semua jadwal peminjaman yang sudah disetujui
+export async function ambilPeminjamanDisetujui() {
+  const { data, error } = await supabaseAdmin
+    .from("peminjaman")
+    .select(`
+      id,
+      tanggal,
+      mulai,
+      selesai,
+      jumlah_orang,
+      ruang:ruang_id (
+        nama
+      )
+    `)
+    .eq("status", "disetujui")
+    .order("tanggal", { ascending: true })
+    .order("mulai", { ascending: true });
+
+  if (error) {
+    console.error("Gagal mengambil jadwal peminjaman:", error.message);
+    throw new Error("Gagal mengambil jadwal peminjaman");
+  }
+
+  const daftar: JadwalDisetujui[] = data ?? [];
+
+  return daftar.map((item) => ({
+    id: item.id,
+    tanggal: item.tanggal,
+    mulai: item.mulai,
+    selesai: item.selesai,
+    jumlah_orang: item.jumlah_orang,
+    nama_ruang: item.ruang?.[0]?.nama ?? "-",
+  }));
 }

@@ -11,7 +11,7 @@ function segarkan(id?: number) {
   revalidatePath("/");
   revalidatePath("/ruang");
   revalidatePath("/peminjaman");
-  revalidatePath("/cek");
+  revalidatePath("/pinjam");
   revalidatePath("/admin");
   revalidatePath("/jadwal");
 

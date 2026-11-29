@@ -1,83 +1,73 @@
-
 import { Suspense } from "react";
-import { connection } from "next/server";
-import { notFound } from "next/navigation";
-import { ambilRuangById } from "@/data/ambil";
-import FormPinjam from "@/components/FormPinjam";
-
-type Props = {
-  searchParams: Promise<{
-    ruang_id?: string;
-  }>;
+import { ambilRuang } from "@/data/ambil";
+import FormAjukanPinjam from "@/components/FormAjukan";
+import type { Metadata } from "next";
+export const metadata: Metadata = {
+  title: {
+    default: "Ajukan Peminjaman",
+    template: "%s · PinjamLab",
+  },
 };
 
-export default function HalamanPinjam({ searchParams }: Props) {
+async function IsiHalamanPeminjaman() {
+  const semuaRuang = await ambilRuang();
+
+  return (
+    <main className="min-h-screen bg-white px-5 py-8 sm:px-8 sm:py-10">
+      <div className="mx-auto max-w-3xl">
+        {/* Header Halaman */}
+        <div className="mb-8">
+          <p className="mb-2 text-sm font-medium text-blue-700">
+            Layanan Peminjaman
+          </p>
+
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+            Ajukan Peminjaman
+          </h1>
+
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-gray-500">
+            Isi formulir berikut dengan lengkap untuk mengajukan
+            penggunaan ruangan. Pengajuan akan diperiksa oleh admin
+            sebelum mendapatkan persetujuan.
+          </p>
+        </div>
+
+        {/* Informasi */}
+        <div className="mb-6 rounded-xl border border-blue-100 bg-blue-50/50 px-5 py-4">
+          <p className="text-sm font-medium text-gray-800">
+            Informasi Pengajuan
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-gray-600">
+            Pastikan ruangan, tanggal, dan waktu peminjaman sudah
+            sesuai sebelum mengirim formulir.
+          </p>
+        </div>
+
+        {/* Form Pengajuan */}
+        <FormAjukanPinjam daftarRuang={semuaRuang} />
+
+        <p className="mt-5 text-center text-xs leading-relaxed text-gray-400">
+          PinjamLab · Sistem Informasi Peminjaman Ruangan
+        </p>
+      </div>
+    </main>
+  );
+}
+
+export default function HalamanPeminjaman() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-gray-50 px-6 py-10">
-          <div className="mx-auto max-w-5xl">
+        <main className="min-h-screen bg-white px-5 py-10 sm:px-8">
+          <div className="mx-auto max-w-3xl">
             <p className="text-sm text-gray-500">
-              Memuat formulir peminjaman...
+              Memuat data peminjaman...
             </p>
           </div>
         </main>
       }
     >
-      <KontenPinjam searchParams={searchParams} />
+      <IsiHalamanPeminjaman />
     </Suspense>
-  );
-}
-
-async function KontenPinjam({ searchParams }: Props) {
-  await connection();
-
-  const params = await searchParams;
-  const ruangId = Number(params.ruang_id);
-
-  if (
-    !params.ruang_id ||
-    !Number.isSafeInteger(ruangId) ||
-    ruangId <= 0
-  ) {
-    notFound();
-  }
-
-  const ruang = await ambilRuangById(String(ruangId));
-
-  if (!ruang) {
-    notFound();
-  }
-
-  return (
-    <main className="min-h-screen bg-gray-50 px-6 py-10">
-      <div className="mx-auto max-w-5xl">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">
-            Ajukan Peminjaman
-          </h1>
-
-          <p className="mt-2 text-sm text-gray-500">
-            Lengkapi formulir pengajuan penggunaan ruangan.
-          </p>
-        </div>
-
-        <div className="mb-6 rounded-xl border border-gray-200 bg-white p-5">
-          <p className="text-sm text-gray-500">
-            Ruangan yang dipilih
-          </p>
-
-          <h2 className="mt-1 text-lg font-semibold text-gray-900">
-            {ruang.nama}
-          </h2>
-
-          <p className="mt-1 text-sm text-gray-500">
-            {ruang.jenis} · Kapasitas {ruang.kapasitas} orang
-          </p>
-        </div>
-
-        <FormPinjam ruangId={ruangId} />
-      </div>
-    </main>
   );
 }
