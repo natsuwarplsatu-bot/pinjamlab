@@ -104,8 +104,18 @@ export async function POST(request: NextRequest) {
       return gagal("Semua formulir wajib diisi dengan benar.");
     }
 
-    if (peminjam.length > 100 || keperluan.length > 1000) {
-      return gagal("Nama atau keperluan melebihi batas karakter.");
+    // Validasi nama peminjam: 3-40 karakter
+    if (peminjam.length < 3 || peminjam.length > 40) {
+      return gagal(
+        "Nama peminjam harus terdiri dari 3 sampai 40 karakter."
+      );
+    }
+
+    // Validasi keperluan: 5-120 karakter
+    if (keperluan.length < 5 || keperluan.length > 120) {
+      return gagal(
+        "Keperluan harus terdiri dari 5 sampai 120 karakter."
+      );
     }
 
     // Validasi tanggal
@@ -236,7 +246,6 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) {
-      // Catat penyebab asli kegagalan dari Supabase
       console.error("DETAIL ERROR SUPABASE:", {
         code: error.code,
         message: error.message,
@@ -249,6 +258,14 @@ export async function POST(request: NextRequest) {
         return gagal(
           "Jadwal ruangan bentrok. Silakan pilih jam peminjaman lainnya.",
           409
+        );
+      }
+
+      // PostgreSQL check constraint
+      if (error.code === "23514") {
+        return gagal(
+          "Data pengajuan tidak memenuhi ketentuan. Periksa kembali formulir.",
+          400
         );
       }
 
