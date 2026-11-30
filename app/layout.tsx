@@ -21,9 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className={`${poppins.className} flex min-h-screen flex-col bg-slate-50 text-slate-800`}>
         <Navbar />
         <main className="mx-auto w-full max-w-5xl flex-1 p-6">{children}</main>
-        <footer className="border-t bg-white p-4 text-center text-sm text-slate-500">
-          PinjamLab · Mega Natsuwa
-        </footer>
+        
       </body>
     </html>
   );
