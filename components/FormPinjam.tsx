@@ -3,11 +3,21 @@
 
 import { useState } from "react";
 
+type Ruang = {
+  id: number;
+  nama: string;
+  jenis: string;
+  kapasitas: number;
+  aktif: boolean;
+};
+
 type Props = {
-  ruangId: number;
+  daftarRuang: Ruang[];
+  ruangIdAwal?: number;
 };
 
 type Errors = {
+  ruangId?: string;
   peminjam?: string;
   keperluan?: string;
   tanggal?: string;
@@ -54,6 +64,7 @@ function tambahHari(tanggal: string, jumlah: number): string {
 
 function akhirPekan(tanggal: string): boolean {
   const [tahun, bulan, hari] = tanggal.split("-").map(Number);
+
   const hariMinggu = new Date(
     Date.UTC(tahun, bulan - 1, hari)
   ).getUTCDay();
@@ -66,7 +77,22 @@ function menitDariJam(jam: string): number {
   return jamAngka * 60 + menit;
 }
 
-export default function FormPinjam({ ruangId }: Props) {
+export default function FormPinjam({
+  daftarRuang,
+  ruangIdAwal = 0,
+}: Props) {
+  // Hanya ruang aktif yang dapat dipilih
+  const ruangAktif = daftarRuang.filter((ruang) => ruang.aktif);
+
+  // Pilih otomatis ruang dari URL jika masih aktif
+  const [ruangId, setRuangId] = useState(() => {
+    const tersedia = ruangAktif.some(
+      (ruang) => ruang.id === ruangIdAwal
+    );
+
+    return tersedia ? String(ruangIdAwal) : "";
+  });
+
   const [peminjam, setPeminjam] = useState("");
   const [keperluan, setKeperluan] = useState("");
   const [tanggal, setTanggal] = useState("");
@@ -82,6 +108,10 @@ export default function FormPinjam({ ruangId }: Props) {
 
   const hariIni = tanggalJakarta();
   const batasTanggal = tambahHari(hariIni, 60);
+
+  const ruangTerpilih = ruangAktif.find(
+    (ruang) => ruang.id === Number(ruangId)
+  );
 
   function ubahError(field: keyof Errors) {
     setErrors((prev) => {
@@ -99,6 +129,13 @@ export default function FormPinjam({ ruangId }: Props) {
 
     const namaBersih = peminjam.trim();
     const keperluanBersih = keperluan.trim();
+
+    if (
+      !ruangId ||
+      !ruangTerpilih
+    ) {
+      baru.ruangId = "Silakan pilih ruangan yang tersedia.";
+    }
 
     if (namaBersih.length < 3 || namaBersih.length > 40) {
       baru.peminjam =
@@ -149,12 +186,15 @@ export default function FormPinjam({ ruangId }: Props) {
 
     const jumlah = Number(jumlahOrang);
 
-    if (
-      !Number.isInteger(jumlah) ||
-      jumlah < 1
-    ) {
+    if (!Number.isInteger(jumlah) || jumlah < 1) {
       baru.jumlahOrang =
         "Jumlah orang minimal 1 dan harus berupa bilangan bulat.";
+    } else if (
+      ruangTerpilih &&
+      jumlah > ruangTerpilih.kapasitas
+    ) {
+      baru.jumlahOrang =
+        `Jumlah orang tidak boleh melebihi kapasitas ruang (${ruangTerpilih.kapasitas} orang).`;
     }
 
     setErrors(baru);
@@ -179,7 +219,7 @@ export default function FormPinjam({ ruangId }: Props) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          ruang_id: ruangId,
+          ruang_id: Number(ruangId),
           peminjam: peminjam.trim(),
           keperluan: keperluan.trim(),
           tanggal,
@@ -194,7 +234,9 @@ export default function FormPinjam({ ruangId }: Props) {
       if (!response.ok) {
         const pesan = hasil.pesan || "Pengajuan gagal disimpan.";
 
-        if (/bentrok|bertabrakan|jadwal|sudah digunakan/i.test(pesan)) {
+        if (/ruang|ruangan/i.test(pesan)) {
+          setErrors({ ruangId: pesan });
+        } else if (/bentrok|bertabrakan|jadwal|sudah digunakan/i.test(pesan)) {
           setErrors({ umum: pesan });
         } else if (/tanggal|hari|60 hari/i.test(pesan)) {
           setErrors({ tanggal: pesan });
@@ -261,12 +303,68 @@ export default function FormPinjam({ ruangId }: Props) {
         <h2 className="text-xl font-semibold tracking-tight text-gray-900">
           Form Peminjaman Ruang
         </h2>
+
         <p className="mt-1.5 text-sm leading-relaxed text-gray-500">
           Lengkapi informasi berikut untuk mengajukan peminjaman ruangan.
         </p>
       </div>
 
       <div className="space-y-6 px-5 py-6 sm:px-7 sm:py-7">
+
+        {/* Pilih Ruangan */}
+        <div>
+          <label htmlFor="ruangId" className={labelClass}>
+            Pilih Ruangan <span className="text-red-500">*</span>
+          </label>
+
+          <select
+            id="ruangId"
+            value={ruangId}
+            onChange={(e) => {
+              setRuangId(e.target.value);
+              ubahError("ruangId");
+              setErrors((prev) => ({
+                ...prev,
+                ruangId: undefined,
+                jumlahOrang: undefined,
+                umum: undefined,
+              }));
+            }}
+            className={inputClass(errors.ruangId)}
+          >
+            <option value="">-- Pilih Ruangan --</option>
+
+            {ruangAktif.map((ruang) => (
+              <option key={ruang.id} value={ruang.id}>
+                {ruang.nama} - {ruang.jenis} ({ruang.kapasitas} orang)
+              </option>
+            ))}
+          </select>
+
+          <ErrorText>{errors.ruangId}</ErrorText>
+
+          {ruangTerpilih && (
+            <div className="mt-3 rounded-lg border border-blue-100 bg-blue-50/50 px-4 py-3">
+              <p className="text-xs font-medium text-blue-700">
+                Ruangan dipilih
+              </p>
+              <p className="mt-1 text-sm font-semibold text-gray-800">
+                {ruangTerpilih.nama}
+              </p>
+              <p className="mt-1 text-xs text-gray-500">
+                Lokasi: {ruangTerpilih.jenis} · Kapasitas:{" "}
+                {ruangTerpilih.kapasitas} orang
+              </p>
+            </div>
+          )}
+
+          {ruangAktif.length === 0 && (
+            <p className="mt-2 text-xs text-red-600">
+              Belum ada ruangan aktif yang dapat dipinjam.
+            </p>
+          )}
+        </div>
+
         {/* Nama Peminjam */}
         <div>
           <label htmlFor="peminjam" className={labelClass}>
@@ -415,6 +513,7 @@ export default function FormPinjam({ ruangId }: Props) {
             id="jumlahOrang"
             type="number"
             min="1"
+            max={ruangTerpilih?.kapasitas}
             step="1"
             value={jumlahOrang}
             onChange={(e) => {
@@ -426,9 +525,11 @@ export default function FormPinjam({ ruangId }: Props) {
 
           <ErrorText>{errors.jumlahOrang}</ErrorText>
 
-          <p className="mt-1.5 text-xs text-gray-400">
-            Jumlah orang tidak boleh melebihi kapasitas ruangan.
-          </p>
+          {ruangTerpilih && (
+            <p className="mt-1.5 text-xs text-gray-400">
+              Kapasitas maksimal ruangan ini {ruangTerpilih.kapasitas} orang.
+            </p>
+          )}
         </div>
 
         {/* Notifikasi Gagal */}
@@ -463,7 +564,7 @@ export default function FormPinjam({ ruangId }: Props) {
         <div className="border-t border-gray-100 pt-5">
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || ruangAktif.length === 0}
             className="w-full rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition-all duration-200 hover:bg-blue-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? "Mengirim Pengajuan..." : "Ajukan Peminjaman"}

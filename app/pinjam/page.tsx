@@ -1,16 +1,31 @@
+
 import { Suspense } from "react";
 import { ambilRuang } from "@/data/ambil";
-import FormAjukanPinjam from "@/components/FormAjukan";
+import FormPinjam from "@/components/FormPinjam";
 import type { Metadata } from "next";
+
 export const metadata: Metadata = {
-  title: {
-    default: "Ajukan Peminjaman",
-    template: "%s · PinjamLab",
-  },
+  title: "Ajukan Peminjaman",
 };
 
-async function IsiHalamanPeminjaman() {
+type Props = {
+  searchParams: Promise<{
+    ruang_id?: string;
+  }>;
+};
+
+async function IsiHalamanPeminjaman({ searchParams }: Props) {
+  const params = await searchParams;
   const semuaRuang = await ambilRuang();
+
+  const idDariUrl = params.ruang_id
+    ? Number(params.ruang_id)
+    : 0;
+
+  const ruangIdAwal =
+    Number.isInteger(idDariUrl) && idDariUrl > 0
+      ? idDariUrl
+      : 0;
 
   return (
     <main className="min-h-screen bg-white px-5 py-8 sm:px-8 sm:py-10">
@@ -37,14 +52,18 @@ async function IsiHalamanPeminjaman() {
           <p className="text-sm font-medium text-gray-800">
             Informasi Pengajuan
           </p>
+
           <p className="mt-1 text-sm leading-relaxed text-gray-600">
-            Pastikan ruangan, tanggal, dan waktu peminjaman sudah
-            sesuai sebelum mengirim formulir.
+            Ruangan dapat dipilih secara otomatis dari halaman detail
+            atau diganti langsung melalui formulir peminjaman.
           </p>
         </div>
 
         {/* Form Pengajuan */}
-        <FormAjukanPinjam daftarRuang={semuaRuang} />
+        <FormPinjam
+          daftarRuang={semuaRuang}
+          ruangIdAwal={ruangIdAwal}
+        />
 
         <p className="mt-5 text-center text-xs leading-relaxed text-gray-400">
           PinjamLab · Sistem Informasi Peminjaman Ruangan
@@ -54,7 +73,7 @@ async function IsiHalamanPeminjaman() {
   );
 }
 
-export default function HalamanPeminjaman() {
+export default function HalamanPeminjaman({ searchParams }: Props) {
   return (
     <Suspense
       fallback={
@@ -67,7 +86,7 @@ export default function HalamanPeminjaman() {
         </main>
       }
     >
-      <IsiHalamanPeminjaman />
+      <IsiHalamanPeminjaman searchParams={searchParams} />
     </Suspense>
   );
 }
