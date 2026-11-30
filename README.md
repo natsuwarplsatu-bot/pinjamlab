@@ -277,3 +277,6 @@ pinjamlab/
 ├── package-lock.json
 └── README.md
 ```
+
+# Password Admin
+admin123
